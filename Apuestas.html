@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --v950:#0b1739;--v900:#0f1f4d;--v800:#1e3a8a;--v700:#1d4ed8;--v600:#2563eb;--v500:#3b82f6;
+  --v300:#93c5fd;--v100:#dbeafe;--v50:#eff6ff;
+  --bg:#f1f4fa;--card:#fff;--txt:#0f1a33;--mut:#5b6785;--borde:#dbe3f0;
+  --rojo:#dc2626;--rojo50:#fef2f2;--ambar:#d97706;--ambar50:#fffbeb;--r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+
+.riel{position:fixed;inset:0 auto 0 0;width:78px;background:linear-gradient(180deg,var(--v900),var(--v950));
+  display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;z-index:20;box-shadow:4px 0 24px rgba(11,23,57,.18)}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--v500),var(--v300));display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--v950);margin-bottom:14px;box-shadow:0 6px 16px rgba(59,130,246,.35)}
+.riel button,.riel a{width:62px;padding:10px 0;border:0;border-radius:14px;background:transparent;color:#a9c2f0;text-decoration:none;
+  font-size:10px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:.2s}
+.riel svg{width:22px;height:22px}
+.riel button:hover,.riel a:hover{background:rgba(59,130,246,.12);color:#fff}
+.riel button.on{background:rgba(59,130,246,.2);color:#fff;box-shadow:inset 3px 0 0 var(--v500)}
+.riel .sep{width:36px;height:1px;background:rgba(255,255,255,.12);margin:auto 0 6px}
+
+main{margin-left:78px;padding:24px;max-width:1240px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.top h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.top p{color:var(--mut);font-size:13px;margin-top:2px}
+.pill{background:linear-gradient(135deg,var(--v800),var(--v600));color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 8px 20px rgba(29,78,216,.25)}
+.vista{display:none;animation:entra .3s ease}.vista.on{display:block}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--borde);border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,31,77,.04)}
+.card h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h3::before{content:"";width:4px;height:16px;border-radius:4px;background:var(--v500)}
+.cardHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cardHead h3{margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid2>.card{margin:0}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--borde);border-radius:16px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-20px;top:-20px;width:70px;height:70px;border-radius:50%;background:var(--v50)}
+.kpi small{color:var(--mut);font-size:12px;font-weight:600;position:relative;z-index:1}
+.kpi b{display:block;font-size:21px;font-weight:800;margin-top:6px;letter-spacing:-.4px;position:relative;z-index:1}
+.kpi span{font-size:11px;color:var(--mut);position:relative;z-index:1}
+.kpi.dest{background:linear-gradient(135deg,var(--v800),var(--v600));border:0;color:#fff}
+.kpi.dest::after{background:rgba(255,255,255,.08)}
+.kpi.dest small,.kpi.dest span{color:#c7d7f8}
+.pos{color:var(--v600)}.neg{color:var(--rojo)}
+.kpi.dest .pos,.kpi.dest .neg{color:#fff}
+
+.barra{height:12px;background:var(--v50);border-radius:999px;overflow:hidden;margin:10px 0 6px}
+.barra i{display:block;height:100%;border-radius:999px;transition:width .6s}
+.metaTxt{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.campo{display:flex;flex-direction:column;gap:5px}
+.campo label{font-size:12px;font-weight:600;color:var(--mut)}
+.campo input,.campo select{padding:11px 12px;border:1.5px solid var(--borde);border-radius:12px;font-size:14px;background:#fbfcff;color:var(--txt);outline:none;transition:.2s}
+.campo input:focus,.campo select:focus{border-color:var(--v500);box-shadow:0 0 0 4px rgba(59,130,246,.12);background:#fff}
+.full{grid-column:1/-1}
+.btn{padding:12px 18px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--v700),var(--v500));color:#fff;font-weight:700;font-size:14px;cursor:pointer;transition:.2s;box-shadow:0 6px 16px rgba(37,99,235,.25)}
+.btn:hover{transform:translateY(-1px)}
+.btn.sec{background:var(--v50);color:var(--v800);box-shadow:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 13px;border-radius:999px;border:1.5px solid var(--borde);background:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:.15s;color:var(--txt)}
+.chip i{width:9px;height:9px;border-radius:50%}
+.chip.on{border-color:var(--v600);background:var(--v50);color:var(--v800);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.chip .x{color:var(--mut);font-weight:700;cursor:pointer}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--v50);padding:4px;border-radius:12px;gap:4px}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:600;font-size:13px;color:var(--v800);cursor:pointer}
+.seg button.on{background:#fff;box-shadow:0 2px 6px rgba(15,31,77,.12)}
+.seg button.on.g{color:var(--rojo)}
+
+.item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--borde)}
+.item:last-child{border:0}
+.ico{width:40px;height:40px;border-radius:12px;background:var(--v50);display:grid;place-items:center;font-size:16px;flex-shrink:0}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:14px;font-weight:600;line-height:1.35}
+.info small{color:var(--mut);font-size:12px}
+.der{text-align:right}
+.der b{display:block;font-size:14px;font-weight:700}
+.del{border:0;background:transparent;color:#a3afc6;font-size:18px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.del:hover{background:var(--rojo50);color:var(--rojo)}
+.lock{width:30px;text-align:center;color:#a3afc6;font-size:13px}
+.dia{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-top:10px;background:var(--v50);border-radius:12px;font-size:13px;font-weight:700;color:var(--v800);text-transform:capitalize}
+.dia span:last-child{text-transform:none}
+.vacio{text-align:center;color:var(--mut);font-size:13px;padding:24px}
+.bc{margin-bottom:12px}
+.bc div{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:5px}
+.bc div span{color:var(--mut);font-weight:500}
+.bc p{height:8px;background:var(--v50);border-radius:999px;overflow:hidden}
+.bc p i{display:block;height:100%;border-radius:999px}
+
+#loader{position:fixed;inset:0;background:rgba(241,246,243,.7);backdrop-filter:blur(3px);display:none;place-items:center;z-index:50}
+#loader.on{display:grid}
+.spin{width:42px;height:42px;border:4px solid var(--v100);border-top-color:var(--v600);border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--v900);color:#fff;padding:12px 18px;border-radius:14px;font-size:13px;font-weight:600;transition:.3s;z-index:60;max-width:90vw}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--rojo)}
+
+@media(max-width:640px){
+  .riel{width:64px}.riel button,.riel a{width:54px;font-size:9px}.logo{width:40px;height:40px}
+  main{margin-left:64px;padding:16px 12px}
+  .top h1{font-size:21px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi b{font-size:17px}
+  .grid2{grid-template-columns:1fr}
+}
+.gan{color:#059669}.amb{color:var(--ambar)}
+.kpi.dest .gan{color:#fff}
+.barra i{background:linear-gradient(90deg,var(--v600),var(--v300))}
+.pot{padding:11px 12px;border-radius:12px;background:var(--v50);color:var(--v800);font-weight:800;font-size:16px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.check input{accent-color:var(--v600);width:18px;height:18px}
+.item{flex-wrap:wrap}
+.mini{display:flex;gap:6px;flex-basis:100%;justify-content:flex-end;padding-right:36px}
+.mini button{padding:6px 12px!important;font-size:12px!important}
+.mini button{border:0;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
+.bG{background:#d1fae5;color:#047857}.bP{background:#fee2e2;color:var(--rojo)}.bN{background:#e2e8f0;color:#334155}
+.fab{position:fixed;right:22px;bottom:22px;width:60px;height:60px;border-radius:20px;border:0;cursor:pointer;z-index:30;color:#fff;
+  background:linear-gradient(135deg,var(--v700),var(--v500));box-shadow:0 12px 28px rgba(37,99,235,.45);display:grid;place-items:center;transition:.2s}
+.fab:hover{transform:translateY(-2px) rotate(90deg)}
+.fab svg{width:28px;height:28px}
+.modal{position:fixed;inset:0;background:rgba(11,23,57,.45);backdrop-filter:blur(3px);z-index:40;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.25s}
+.modal.on{opacity:1;pointer-events:auto}
+.sheet{background:#fff;width:min(480px,100%);max-height:92vh;overflow-y:auto;border-radius:24px;padding:18px 18px 22px;transform:translateY(30px);transition:.25s;box-shadow:0 30px 60px rgba(11,23,57,.3)}
+.modal.on .sheet{transform:none}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheetHead b{font-size:17px}
+.cerrar{border:0;background:var(--v50);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;color:var(--mut)}
+.bloque{margin-bottom:12px}
+.dosCol{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.dosCol .campo{min-width:0}
+.dosCol input{width:100%;min-width:0}
+.campo input.grande{font-size:22px;font-weight:800;padding:10px 12px}
+.potBox{display:flex;justify-content:space-between;align-items:center;background:var(--v50);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.potBox span{font-size:12px;font-weight:600;color:var(--mut)}
+.potBox b{font-size:20px;font-weight:800;color:#059669}
+.resultados{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.resultados button{border:1.5px solid var(--borde);background:#fff;border-radius:12px;padding:8px 2px;font-weight:700;font-size:11px;cursor:pointer;color:var(--mut);
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}
+.resultados button span{font-size:17px}
+.resultados button.on{border-color:var(--v600);color:var(--v700);background:var(--v50)}
+.resultados button.on[data-r=G]{border-color:#059669;color:#047857;background:#ecfdf5}
+.resultados button.on[data-r=P]{border-color:var(--rojo);color:var(--rojo);background:var(--rojo50)}
+@media(max-width:640px){.modal{align-items:flex-end}.sheet{border-radius:24px 24px 0 0}.fab{right:16px;bottom:16px}}
+.cajaBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.cajaBtn{border:1px solid var(--borde);background:#fff;border-radius:18px;padding:16px;cursor:pointer;text-align:left;font-family:inherit;color:var(--txt);display:flex;flex-direction:column;gap:2px;transition:.2s}
+.cajaBtn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,31,77,.10)}
+.cajaBtn span{font-size:24px;margin-bottom:4px}
+.cajaBtn b{font-size:15px}
+.cajaBtn small{font-size:11px;color:var(--mut)}
+.cajaBtn.dep{background:linear-gradient(135deg,var(--v800),var(--v600));color:#fff;border:0}
+.cajaBtn.dep small{color:#c7d7f8}
+.tot{font-weight:700;color:var(--v700);font-size:13px}
+.av{flex-shrink:0;display:inline-grid;place-items:center;border-radius:30%;overflow:hidden;background:var(--cc);color:#fff;font-weight:800;box-shadow:0 2px 6px color-mix(in srgb,var(--cc) 35%,transparent)}
+.av.img{background:#fff;border:1px solid var(--borde);box-shadow:none}
+.av img{width:100%;height:100%;object-fit:contain}
+.info b.flujo{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.flecha{color:var(--mut);font-weight:500}
+.cchip{padding:6px 12px 6px 6px}
+.cchip span{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.cchip small{font-size:10px;color:var(--mut);font-weight:500}
+.tipos2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.tipos2 button{border:1.5px solid var(--borde);background:#fff;border-radius:14px;padding:10px 4px;font-weight:700;font-size:13px;cursor:pointer;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+.tipos2 button span{font-size:18px}
+.tipos2 button.on{border-color:var(--v600);color:var(--v700);background:var(--v50)}
+.montoBox{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--borde);padding:4px 2px 8px;margin-bottom:14px}
+.montoBox span{font-size:26px;font-weight:800;color:var(--mut)}
+.montoBox input{border:0;outline:none;font-size:32px;font-weight:800;width:100%;font-family:inherit;color:var(--v700);background:transparent}
+.ruta{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--v50);border-radius:14px;padding:12px;margin-bottom:12px}
+.ruta div{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.ruta div span{display:flex;flex-direction:column;line-height:1.15}
+.ruta small{font-size:10px;color:var(--mut);font-weight:500}
+.ruta i{font-style:normal;font-size:18px;color:var(--v600);font-weight:800}
+.plegar{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;cursor:pointer;font-family:inherit;color:var(--txt);padding:0}
+.plegar .tot{margin-left:auto;font-size:15px;font-weight:800}
+.plegar .chev{width:20px;height:20px;color:var(--mut);transition:transform .25s;transform:rotate(-90deg)}
+.plegar.abierto .chev{transform:none}
+.plegar.abierto+#miCuenta{margin-top:14px}
+.cta{display:flex;align-items:center;gap:12px;border:1px solid var(--borde);border-radius:16px;padding:12px 14px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 8%,white),#fff 60%)}
+.ctaTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ctaNom{font-size:13px;font-weight:700}
+.cta b{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.cta small{font-size:11px;color:var(--mut);line-height:1.4}
+</style>
+</head>
+<body>
+
+<nav class="riel">
+  <div class="logo">⚽</div>
+  <button data-v="marcador" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Marcador</span></button>
+  <button data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Historial</span></button>
+  <button data-v="caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17V5M3 9l4-4 4 4M17 7v12M13 15l4 4 4-4"/></svg><span>Caja</span></button>
+  <button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span></button>
+  <div class="sep"></div>
+  <a href="#" data-ir="finanzas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg><span>Finanzas</span></a>
+  <a href="#" data-ir="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+</nav>
+
+<main>
+  <header class="top">
+    <div><h1 id="titulo">Marcador</h1><p id="sub">Cómo va tu bank de apuestas</p></div>
+    <div class="pill" id="pillBank">Bank: —</div>
+  </header>
+
+  <!-- ===== MARCADOR ===== -->
+  <section class="vista on" id="v-marcador">
+    <div class="card">
+      <button class="plegar" data-acc="plegarCta" type="button">
+        <h3 style="margin:0">Mi cuenta</h3>
+        <span class="tot" id="totMiCta"></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div id="miCuenta"></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h3>Meta de ganancias</h3>
+      <div class="metaTxt"><b id="metaVal" style="color:var(--txt);font-size:15px"></b><span id="metaPct"></span></div>
+      <div class="barra"><i id="metaBar" style="width:0"></i></div>
+      <div class="metaTxt"><span id="metaFalta"></span></div>
+    </div>
+    <div class="card"><h3>Progreso del bank</h3><canvas id="chBank" height="140"></canvas></div>
+  </section>
+
+
+  <!-- ===== HISTORIAL ===== -->
+  <section class="vista" id="v-historial">
+    <div class="card">
+      <div class="cardHead"><h3>Todas las jugadas</h3>
+        <div class="seg" id="filtro"><button data-f="todas" class="on">Todas</button><button data-f="pendiente">Pendientes</button><button data-f="G">Ganadas</button><button data-f="P">Perdidas</button></div>
+      </div>
+      <div id="lista"></div>
+    </div>
+  </section>
+
+  <!-- ===== CAJA ===== -->
+  <section class="vista" id="v-caja">
+    <div class="cajaBtns">
+      <button type="button" class="cajaBtn dep" data-acc="abrirCaja" data-t="deposito"><span>📥</span><b>Depositar</b><small>De tu cuenta al bank</small></button>
+      <button type="button" class="cajaBtn ret" data-acc="abrirCaja" data-t="retiro"><span>📤</span><b>Retirar</b><small>Del bank a tu cuenta</small></button>
+    </div>
+    <div class="card"><div class="cardHead"><h3>Movimientos del bank</h3><span class="tot" id="totCaja"></span></div><div id="listaMov"></div></div>
+  </section>
+
+  <!-- ===== AJUSTES ===== -->
+  <section class="vista" id="v-ajustes">
+    <div class="card">
+      <h3>Bank y meta</h3>
+      <form id="fCfg" class="form">
+        <div class="campo"><label>Bank inicial (COP)</label><input name="ap_bankInicial" inputmode="numeric"></div>
+        <div class="campo"><label>Meta de ganancias (COP)</label><input name="ap_metaGanancia" inputmode="numeric"></div>
+        <div class="campo"><label>Cuenta de apuestas</label><select name="ap_cuenta" id="selCfgCta"></select></div>
+        <button class="btn">Guardar</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<!-- ===== BOTÓN + Y FORMULARIO DE JUGADA ===== -->
+<button class="fab" id="fab" title="Nueva jugada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div class="sheetHead"><b>Nueva jugada</b><button class="cerrar" id="cerrarModal" type="button">✕</button></div>
+    <form id="fAp">
+      <div class="campo bloque"><label>Partido</label><input name="partido" placeholder="Junior vs Nacional" autocomplete="off" required></div>
+      <div class="dosCol">
+        <div class="campo"><label>Cuota</label><input class="grande" name="cuota" inputmode="decimal" placeholder="1.85" autocomplete="off" required></div>
+        <div class="campo"><label>Stake</label><input class="grande" name="stake" inputmode="numeric" placeholder="10000" autocomplete="off" required></div>
+      </div>
+      <div class="potBox"><span>Ganancia potencial</span><b id="pot">$ 0</b></div>
+      <div class="campo bloque"><label>Resultado</label>
+        <div class="resultados" id="resultados">
+          <button type="button" data-r="pendiente" class="on"><span>⏳</span>Pendiente</button>
+          <button type="button" data-r="G"><span>✅</span>Ganada</button>
+          <button type="button" data-r="P"><span>❌</span>Perdida</button>
+          <button type="button" data-r="N"><span>↩️</span>Nula</button>
+        </div>
+      </div>
+      <div class="campo bloque"><label>Fecha</label><input type="date" name="fecha" required></div>
+      <button class="btn" style="width:100%;margin-top:6px">Guardar jugada</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="modalCaja">
+  <div class="sheet">
+    <div class="sheetHead"><b>Mover plata del bank</b><button class="cerrar" id="cerrarCaja" type="button">✕</button></div>
+    <div class="tipos2" id="tiposCaja">
+      <button type="button" data-t="deposito"><span>📥</span>Depositar</button>
+      <button type="button" data-t="retiro"><span>📤</span>Retirar</button>
+    </div>
+    <form id="fMov">
+      <div class="montoBox"><span>$</span><input name="monto" inputmode="numeric" placeholder="0" autocomplete="off" required></div>
+      <div class="campo bloque"><label id="lblCtaCaja"></label><div class="chips" id="chipsCaja"></div></div>
+      <div class="ruta" id="rutaCaja"></div>
+      <div class="dosCol">
+        <div class="campo"><label>Fecha</label><input type="date" name="fecha" required></div>
+        <div class="campo"><label>Nota</label><input name="nota" placeholder="Opcional"></div>
+      </div>
+      <button class="btn" style="width:100%" id="btnCaja">Guardar</button>
+    </form>
+  </div>
+</div>
+
+<div id="loader"><div class="spin"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const S = { d: null, filtro: 'todas', tipoMov: 'deposito', charts: {} };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const COP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+const fmt = n => COP.format(Number(n) || 0);
+const num = v => Number(String(v ?? '').replace(/\./g, '').replace(',', '.')) || 0;   // dinero: "10.000" -> 10000
+const dec = v => Number(String(v ?? '').replace(',', '.')) || 0;                      // cuota: "1,85" -> 1.85
+const sum = (a, k) => a.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+const iso = d => { d = new Date(d); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const hoy = () => iso(new Date());
+const fechaBonita = f => new Date(f + 'T00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: '2-digit' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const porOrden = (a, b) => a.fecha.localeCompare(b.fecha) || a._fila - b._fila;
+const TITULOS = { marcador: ['Marcador', 'Cómo va tu bank de apuestas'], historial: ['Historial', 'Todas tus jugadas'], caja: ['Caja', 'Depósitos y retiros del bank'], ajustes: ['Ajustes', 'Bank inicial y meta'] };
+
+function run(fn, ...a) { return new Promise((ok, err) => google.script.run.withSuccessHandler(ok).withFailureHandler(err)[fn](...a)); }
+const cargando = on => $('#loader').classList.toggle('on', on);
+function toast(m, err) { const t = $('#toast'); t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(t._t); t._t = setTimeout(() => t.className = '', 2600); }
+async function llamar(fn, ...a) {
+  cargando(true);
+  try { S.d = await run(fn, ...a); render(); return true; }
+  catch (e) { toast(e.message || 'Error', true); return false; }
+  finally { cargando(false); }
+}
+
+/* ================== Cálculos ================== */
+function calc() {
+  const d = S.d, inicial = num(d.config.ap_bankInicial);
+  const dep = sum(d.CajaApuestas.filter(m => m.tipo === 'deposito'), 'monto');
+  const ret = sum(d.CajaApuestas.filter(m => m.tipo === 'retiro'), 'monto');
+  const cerradas = d.Apuestas.filter(a => a.resultado !== 'pendiente');
+  const pend = d.Apuestas.filter(a => a.resultado === 'pendiente');
+  const ganancia = sum(cerradas, 'ganancia');
+  const decididas = cerradas.filter(a => a.resultado !== 'N');
+  const ganadas = decididas.filter(a => a.resultado === 'G').length;
+  // serie del bank jugada a jugada
+  const ev = [
+    ...d.CajaApuestas.map(m => ({ fecha: m.fecha, _fila: m._fila - 1e6, v: m.tipo === 'deposito' ? +m.monto : -m.monto, lbl: m.tipo === 'deposito' ? 'Depósito' : 'Retiro' })),
+    ...cerradas.map(a => ({ fecha: a.fecha, _fila: a._fila, v: +a.ganancia, lbl: a.partido }))
+  ].sort(porOrden);
+  let acc = inicial;
+  const serie = [{ x: 'Inicio', y: inicial, lbl: 'Bank inicial' }, ...ev.map(e => ({ x: fechaBonita(e.fecha), y: (acc += e.v), lbl: e.lbl }))];
+  return { inicial, dep, ret, ganancia, bank: inicial + dep - ret + ganancia, pend, enJuego: sum(pend, 'stake'),
+    nCerradas: cerradas.length, ganadas, nDec: decididas.length,
+    acierto: decididas.length ? ganadas / decididas.length * 100 : 0, serie };
+}
+
+/* ================== Render ================== */
+function render() {
+  if (!S.d) return;
+  const k = calc();
+  $('#pillBank').textContent = 'Bank: ' + fmt(k.bank);
+  renderMarcador(k); renderHistorial(); renderCaja(); renderAjustes();
+}
+
+const guardarLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const leerLocal = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+/** Tarjeta plegable con la cuenta vinculada a apuestas (la de Ajustes, ej. Nu) */
+function renderMiCuenta() {
+  const d = S.d, nombre = d.config.ap_cuenta, sal = saldosCuentas()[nombre] || 0;
+  const mes = hoy().slice(0, 7), c = d.config;
+  const ctaDe = x => x.cuenta || (x.tipo === 'transferencia' ? c.ap_cuenta : c.fin_cuentaGastos);
+  const delMes = d.Finanzas.filter(x => ctaDe(x) === nombre && String(x.fecha).startsWith(mes));
+  const deCaja = d.CajaApuestas.filter(m => (m.cuenta || c.ap_cuenta) === nombre && String(m.fecha).startsWith(mes));
+  const retirado = sum(deCaja.filter(m => m.tipo === 'retiro'), 'monto');
+  const depositado = sum(deCaja.filter(m => m.tipo === 'deposito'), 'monto');
+  const abierto = leerLocal('mb_micta') !== 'cerrado';
+  $('.plegar').classList.toggle('abierto', abierto);
+  $('#totMiCta').textContent = fmt(sal);
+  $('#miCuenta').style.display = abierto ? '' : 'none';
+  const color = colorCta(nombre);
+  $('#miCuenta').innerHTML = nombre ? `
+    <div class="cta" style="--cc:${color}">
+      ${avatar(nombre, 44)}
+      <span class="ctaTxt">
+        <span class="ctaNom">${esc(nombre)}</span>
+        <b class="${sal < 0 ? 'neg' : ''}">${fmt(sal)}</b>
+        <small>Este mes: <span class="gan">+${fmt(retirado)}</span> retirado del bank · <span class="neg">−${fmt(depositado)}</span> depositado</small>
+      </span>
+    </div>` : '<div class="vacio">Elige tu cuenta de apuestas en Ajustes</div>';
+}
+
+function renderMarcador(k) {
+  renderMiCuenta();
+  $('#kpis').innerHTML = `
+    <div class="kpi dest"><small>Bank actual</small><b>${fmt(k.bank)}</b><span>Inicial ${fmt(k.inicial)}</span></div>
+    <div class="kpi"><small>Ganancia</small><b class="${k.ganancia >= 0 ? 'gan' : 'neg'}">${k.ganancia > 0 ? '+' : ''}${fmt(k.ganancia)}</b><span>${k.nCerradas} jugadas cerradas</span></div>
+    <div class="kpi"><small>Acierto</small><b>${k.acierto.toFixed(0)}%</b><span>${k.ganadas} de ${k.nDec} ganadas</span></div>
+    <div class="kpi"><small>En juego</small><b class="amb">${fmt(k.enJuego)}</b><span>${k.pend.length} pendiente(s)</span></div>`;
+  const meta = num(S.d.config.ap_metaGanancia);
+  const pct = meta ? Math.min(100, Math.max(0, k.ganancia / meta * 100)) : 0;
+  $('#metaVal').textContent = `${fmt(k.ganancia)} de ${fmt(meta)}`;
+  $('#metaPct').textContent = pct.toFixed(0) + '%';
+  $('#metaBar').style.width = pct + '%';
+  $('#metaFalta').textContent = k.ganancia >= meta ? '🏆 ¡Meta cumplida!' : 'Te faltan ' + fmt(meta - k.ganancia);
+  grafBank(k.serie);
+}
+
+function renderHistorial() {
+  const lista = S.d.Apuestas.filter(a => S.filtro === 'todas' || a.resultado === S.filtro).sort((a, b) => porOrden(b, a));
+  $('#lista').innerHTML = lista.length ? lista.map(a => {
+    const g = Number(a.ganancia), pend = a.resultado === 'pendiente';
+    const monto = pend ? '<b class="amb">Pendiente</b>' : a.resultado === 'N' ? '<b style="color:var(--mut)">Nula</b>'
+      : `<b class="${g >= 0 ? 'gan' : 'neg'}">${g > 0 ? '+' : ''}${fmt(g)}</b>`;
+    const btns = pend ? `<div class="mini"><button class="bG" data-acc="res" data-id="${a.id}" data-r="G">Ganó</button>
+      <button class="bP" data-acc="res" data-id="${a.id}" data-r="P">Perdió</button><button class="bN" data-acc="res" data-id="${a.id}" data-r="N">Nula</button></div>` : '';
+    return `<div class="item">
+      <div class="ico">${pend ? '⏳' : a.resultado === 'G' ? '✅' : a.resultado === 'P' ? '❌' : '↩️'}</div>
+      <div class="info"><b>${esc(a.partido)}</b><small>${fechaBonita(a.fecha)} · cuota ${a.cuota} · stake ${fmt(a.stake)}</small></div>
+      <div class="der">${monto}</div>
+      <button class="del" data-acc="del" data-h="Apuestas" data-id="${a.id}">×</button>${btns}</div>`;
+  }).join('') : '<div class="vacio">Aún no hay jugadas</div>';
+}
+
+/* ---------- Cuentas (para íconos y saldos, igual que en Finanzas) ---------- */
+const BANK = '__bank__';
+const colorCta = n => (S.d.Cuentas.find(c => c.cuenta === n) || {}).color || '#64748b';
+function avatar(nombre, px) {
+  if (nombre === BANK) return `<span class="av" style="--cc:#1d4ed8;width:${px}px;height:${px}px;font-size:${Math.round(px * .55)}px">⚽</span>`;
+  const c = S.d.Cuentas.find(x => x.cuenta === nombre) || { color: '#64748b' };
+  const st = `--cc:${c.color};width:${px}px;height:${px}px;font-size:${Math.round(px * .42)}px`;
+  return c.logo ? `<span class="av img" style="${st}"><img src="${esc(c.logo)}" alt=""></span>`
+    : `<span class="av" style="${st}">${esc(String(nombre || '?').trim().slice(0, px < 20 ? 1 : 2))}</span>`;
+}
+const nombreDe = n => n === BANK ? 'Bank' : n;
+function saldosCuentas() {
+  const d = S.d, c = d.config, s = {};
+  const ctaDe = x => x.cuenta || (x.tipo === 'transferencia' ? c.ap_cuenta : c.fin_cuentaGastos);
+  d.Cuentas.forEach(x => s[x.cuenta] = Number(x.saldoInicial) || 0);
+  d.Finanzas.forEach(x => { const k = ctaDe(x), m = Number(x.monto) || 0; s[k] = (s[k] || 0) + (x.tipo === 'gasto' ? -m : m); });
+  d.Traslados.forEach(t => { s[t.desde] = (s[t.desde] || 0) - Number(t.monto); s[t.hacia] = (s[t.hacia] || 0) + Number(t.monto); });
+  return s;
+}
+
+function renderCaja() {
+  const lista = [...S.d.CajaApuestas].sort((a, b) => porOrden(b, a));
+  const flujo = (de, a) => `<b class="flujo">${avatar(de, 20)}${esc(nombreDe(de))} <span class="flecha">→</span> ${avatar(a, 20)}${esc(nombreDe(a))}</b>`;
+  $('#totCaja').textContent = lista.length ? lista.length + (lista.length === 1 ? ' movimiento' : ' movimientos') : '';
+  $('#listaMov').innerHTML = lista.length ? lista.map(m => {
+    const dep = m.tipo === 'deposito', cta = m.cuenta || S.d.config.ap_cuenta;
+    return `<div class="item">
+      <div class="ico">${dep ? '📥' : '📤'}</div>
+      <div class="info">${dep ? flujo(cta, BANK) : flujo(BANK, cta)}<small>${dep ? 'Depósito' : 'Retiro'} · ${fechaBonita(m.fecha)}${m.nota ? ' · ' + esc(m.nota) : ''}</small></div>
+      <div class="der"><b class="${dep ? 'gan' : 'neg'}">${dep ? '+' : '−'}${fmt(m.monto)}</b></div>
+      <button class="del" data-acc="del" data-h="CajaApuestas" data-id="${m.id}">×</button></div>`;
+  }).join('') : '<div class="vacio">Sin depósitos ni retiros todavía</div>';
+  if ($('#modalCaja').classList.contains('on')) renderFormCaja();
+}
+
+/* ---------- Formulario de Caja ---------- */
+S.caja = { tipo: 'deposito', cta: null };
+function renderFormCaja() {
+  const C = S.caja, dep = C.tipo === 'deposito', ctas = S.d.Cuentas.map(c => c.cuenta), sal = saldosCuentas();
+  if (!ctas.includes(C.cta)) C.cta = ctas.includes(S.d.config.ap_cuenta) ? S.d.config.ap_cuenta : ctas[0];
+  $$('#tiposCaja button').forEach(b => b.classList.toggle('on', b.dataset.t === C.tipo));
+  $('#modalCaja').dataset.tipo = C.tipo;
+  $('#lblCtaCaja').textContent = dep ? '¿De qué cuenta sale?' : '¿A qué cuenta va?';
+  $('#chipsCaja').innerHTML = ctas.map(n => `<button type="button" class="chip cchip ${n === C.cta ? 'on' : ''}" data-acc="eligeCaja" data-c="${esc(n)}">
+    ${avatar(n, 24)}<span>${esc(n)}<small>${fmt(sal[n])}</small></span></button>`).join('');
+  const bank = `${avatar(BANK, 26)}<span>Bank<small>${fmt(calc().bank)}</small></span>`;
+  const cta = `${avatar(C.cta, 26)}<span>${esc(C.cta || '')}<small>${fmt(sal[C.cta])}</small></span>`;
+  $('#rutaCaja').innerHTML = dep ? `<div>${cta}</div><i>→</i><div>${bank}</div>` : `<div>${bank}</div><i>→</i><div>${cta}</div>`;
+  $('#btnCaja').textContent = dep ? 'Depositar al bank' : 'Retirar a ' + (C.cta || 'la cuenta');
+}
+function abrirCaja(tipo) {
+  S.caja.tipo = tipo; S.caja.cta = null;
+  const f = $('#fMov'); f.monto.value = f.nota.value = ''; f.fecha.value = hoy();
+  renderFormCaja();
+  $('#modalCaja').classList.add('on');
+  setTimeout(() => f.monto.focus(), 250);
+}
+const cerrarCaja = () => $('#modalCaja').classList.remove('on');
+
+function renderAjustes() {
+  const f = $('#fCfg'), c = S.d.config;
+  if (document.activeElement?.form !== f) {
+    ['ap_bankInicial', 'ap_metaGanancia'].forEach(k => f[k].value = c[k] ?? '');
+    $('#selCfgCta').innerHTML = S.d.Cuentas.map(x => `<option>${esc(x.cuenta)}</option>`).join('');
+    f.ap_cuenta.value = c.ap_cuenta;
+  }
+}
+
+/* ================== Gráfica ================== */
+Chart.defaults.font.family = 'Inter';
+Chart.defaults.color = '#5b6785';
+function grafBank(serie) {
+  S.charts.b?.destroy();
+  const ctx = $('#chBank').getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 260);
+  g.addColorStop(0, 'rgba(37,99,235,.30)'); g.addColorStop(1, 'rgba(37,99,235,0)');
+  S.charts.b = new Chart(ctx, {
+    type: 'line',
+    data: { labels: serie.map(p => p.x), datasets: [{ data: serie.map(p => p.y), borderColor: '#2563eb', backgroundColor: g, fill: true, tension: .3,
+      borderWidth: 2.5, pointRadius: serie.length > 40 ? 0 : 3, pointBackgroundColor: '#2563eb' }] },
+    options: { plugins: { legend: { display: false },
+        tooltip: { callbacks: { title: i => serie[i[0].dataIndex].lbl + ' · ' + serie[i[0].dataIndex].x, label: c => 'Bank: ' + fmt(c.raw) } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid: { color: '#e3e9f4' }, ticks: { callback: v => fmt(v) } } } }
+  });
+}
+
+/* ================== Eventos ================== */
+$$('.riel [data-v]').forEach(b => b.onclick = () => {
+  $$('.riel [data-v]').forEach(x => x.classList.toggle('on', x === b));
+  $$('.vista').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  [$('#titulo').textContent, $('#sub').textContent] = TITULOS[b.dataset.v];
+  window.scrollTo(0, 0);
+});
+$$('#filtro button').forEach(b => b.onclick = () => {
+  S.filtro = b.dataset.f; $$('#filtro button').forEach(x => x.classList.toggle('on', x === b)); renderHistorial();
+});
+$('#cerrarCaja').onclick = cerrarCaja;
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-acc=plegarCta]')) return;
+  guardarLocal('mb_micta', leerLocal('mb_micta') === 'cerrado' ? 'abierto' : 'cerrado');
+  renderMiCuenta();
+});
+$('#modalCaja').onclick = e => { if (e.target.id === 'modalCaja') cerrarCaja(); };
+$$('#tiposCaja button').forEach(b => b.onclick = () => { S.caja.tipo = b.dataset.t; renderFormCaja(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  if (b.dataset.acc === 'abrirCaja') abrirCaja(b.dataset.t);
+  if (b.dataset.acc === 'eligeCaja') { S.caja.cta = b.dataset.c; renderFormCaja(); }
+});
+function potencial() { const f = $('#fAp'), s = num(f.stake.value), c = dec(f.cuota.value); $('#pot').textContent = fmt(c > 1 ? s * (c - 1) : 0); }
+$('#fAp').cuota.oninput = potencial;
+$('#fAp').stake.oninput = potencial;
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  const { acc, id, h, r } = b.dataset;
+  if (acc === 'res' && await llamar('marcarResultado', id, r)) toast(r === 'G' ? '¡Verde! 💚' : r === 'P' ? 'Registrada como perdida' : 'Marcada como nula');
+  if (acc === 'del') {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '?'; toast('Toca otra vez para eliminar');
+      setTimeout(() => { b.dataset.ok = ''; b.textContent = '×'; }, 2500); return; }
+    if (await llamar('eliminar', h, id)) toast('Eliminado');
+  }
+});
+
+$('#fAp').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, cuota = dec(f.cuota.value), stake = num(f.stake.value);
+  if (cuota <= 1) return toast('La cuota debe ser mayor que 1', true);
+  if (stake <= 0) return toast('Stake inválido', true);
+  if (!f.partido.value.trim()) return toast('Escribe el partido', true);
+  const ok = await llamar('agregar', 'Apuestas', { fecha: f.fecha.value, partido: f.partido.value.trim(), cuota, stake, resultado: S.res });
+  if (ok) { cerrarModal(); toast(S.res === 'pendiente' ? 'Jugada en juego ⏳' : 'Jugada guardada ✅'); }
+};
+
+/* ---- Botón + : abre la boleta ---- */
+S.res = 'pendiente';
+function marcarRes(r) { S.res = r; $$('#resultados button').forEach(b => b.classList.toggle('on', b.dataset.r === r)); }
+function abrirModal() {
+  const f = $('#fAp');
+  f.partido.value = f.cuota.value = f.stake.value = '';
+  f.fecha.value = hoy(); marcarRes('pendiente'); potencial();
+  $('#modal').classList.add('on');
+  setTimeout(() => f.partido.focus(), 250);
+}
+const cerrarModal = () => $('#modal').classList.remove('on');
+$('#fab').onclick = abrirModal;
+$('#cerrarModal').onclick = cerrarModal;
+$('#modal').onclick = e => { if (e.target.id === 'modal') cerrarModal(); };
+$$('#resultados button').forEach(b => b.onclick = () => marcarRes(b.dataset.r));
+$('#fMov').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, C = S.caja, monto = num(f.monto.value);
+  if (monto <= 0) return toast('Escribe el monto', true);
+  if (!C.cta) return toast('Elige la cuenta', true);
+  if (C.tipo === 'retiro' && monto > calc().bank) return toast('No puedes retirar más de lo que hay en el bank', true);
+  const ok = await llamar('movimientoBank', { fecha: f.fecha.value, tipo: C.tipo, monto, nota: f.nota.value.trim(), vinculado: true, cuenta: C.cta });
+  if (ok) { cerrarCaja(); toast(C.tipo === 'deposito' ? 'Depósito guardado 📥' : 'Retiro guardado 📤'); }
+};
+$('#fCfg').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (await llamar('guardarConfig', { ap_bankInicial: num(f.ap_bankInicial.value), ap_metaGanancia: num(f.ap_metaGanancia.value), ap_cuenta: f.ap_cuenta.value })) toast('Guardado');
+};
+
+$$('input[name=fecha]').forEach(i => i.value = hoy());
+llamar('getDatos');
+
+/* ---- Navegación entre páginas sin salir del marco (funciona dentro de Google Sites) ---- */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-ir]'); if (!a) return;
+  e.preventDefault();
+  const ld = document.getElementById('loader'); if (ld) ld.classList.add('on');
+  google.script.run
+    .withSuccessHandler(h => { document.open(); document.write(h); document.close(); })
+    .withFailureHandler(() => { if (ld) ld.classList.remove('on'); })
+    .paginaHtml(a.dataset.ir);
+});
+}
+</script>
+</body>
+</html>
