@@ -1,13 +1,103 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#064e3b"><meta name="description" content="Mi Bank: finanzas personales y bank de apuestas"><link rel="manifest" href="manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><title>Mi Bank</title>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#047857">
+<title>Mi Bank</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="js/mibank.js"></script>
 <style>
-:root{--green:#064e3b;--green2:#059669;--mint:#d1fae5;--bg:#f2f7f4;--ink:#102b20;--mut:#648075;--line:#dfebe4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}.wrap{max-width:1080px;margin:auto;padding:28px 22px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:34px}.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#10b981,#a7f3d0);display:grid;place-items:center;font-size:25px;font-weight:800;color:#033b2a;box-shadow:0 8px 22px #05966935}.brand h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.6px}.brand p{margin:3px 0 0;color:var(--mut);font-size:12px}.tag{border:1px solid var(--line);border-radius:99px;background:#fff;padding:9px 13px;color:var(--mut);font-size:12px}.hero{background:linear-gradient(120deg,#052e1f,#047857);border-radius:27px;padding:30px;color:white;position:relative;overflow:hidden;box-shadow:0 16px 38px #064e3b22}.hero:after{content:'$';position:absolute;right:35px;top:-54px;font-size:240px;font-weight:800;color:#ffffff0b;line-height:1}.hero small{color:#a7f3d0;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}.hero h2{font-size:clamp(25px,4vw,38px);letter-spacing:-1px;margin:12px 0 8px;max-width:570px}.hero p{color:#d1fae5;margin:0;max-width:550px;line-height:1.6;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}.tile{background:white;border:1px solid var(--line);border-radius:22px;padding:23px;text-decoration:none;color:inherit;display:block;transition:.2s;box-shadow:0 4px 15px #063c2810}.tile:hover{transform:translateY(-4px);box-shadow:0 13px 30px #063c2818}.tile .ico{width:48px;height:48px;border-radius:15px;background:#e7f8ef;display:grid;place-items:center;font-size:23px;margin-bottom:17px}.tile.blue .ico{background:#eaf1ff}.tile h3{margin:0 0 7px;font-size:19px}.tile p{margin:0;color:var(--mut);font-size:13px;line-height:1.5}.arrow{display:flex;justify-content:space-between;align-items:center;margin-top:20px;color:#047857;font-weight:700;font-size:13px}.blue .arrow{color:#2563eb}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}.stat{background:white;border:1px solid var(--line);border-radius:18px;padding:18px}.stat span{font-size:12px;color:var(--mut)}.stat b{display:block;font-size:clamp(18px,3vw,25px);margin-top:8px;letter-spacing:-.5px}.foot{text-align:center;color:#91a69b;font-size:11px;margin-top:30px}.positive{color:#059669}.negative{color:#dc2626}@media(max-width:650px){.wrap{padding:18px 15px 35px}.top{margin-bottom:22px}.tag{display:none}.hero{padding:24px 21px;border-radius:22px}.grid{grid-template-columns:1fr;gap:13px}.tile{padding:19px}.stats{gap:10px}.stat{padding:14px}}
-</style></head><body><div class="wrap"><header class="top"><div class="brand"><div class="logo">$</div><div><h1>Mi Bank</h1><p>Manejando mi dinero</p></div></div><div class="tag">Mi espacio financiero</div></header>
-<section class="hero"><small>Bienvenido a Mi Bank</small><h2>Tu dinero, organizado en un solo lugar.</h2><p>Controla tus ingresos, gastos, cuentas y el movimiento de tu bank de apuestas desde una sola aplicación.</p></section>
-<section class="grid"><a class="tile" href="Finanzas.html"><div class="ico">💳</div><h3>Mis finanzas</h3><p>Administra tus cuentas, registra ingresos y gastos, realiza traslados y revisa tus estadísticas.</p><div class="arrow">Abrir mis finanzas <span>→</span></div></a><a class="tile blue" href="Apuestas.html"><div class="ico">⚽</div><h3>Bank de apuestas</h3><p>Registra tus jugadas, controla el bank, consulta resultados y administra depósitos y retiros.</p><div class="arrow">Abrir bank de apuestas <span>→</span></div></a></section>
-<section class="stats"><div class="stat"><span>Balance general</span><b id="balance">Cargando…</b></div><div class="stat"><span>Bank actual</span><b id="bank">Cargando…</b></div></section><div class="foot">Mi Bank · Tus finanzas bajo control</div></div>
-<script src="js/mibank.js"></script><script>
-const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
-(async()=>{try{const d=await MiBank.run('getDatos');const s={};d.Cuentas.forEach(c=>s[c.cuenta]=Number(c.saldoInicial)||0);d.Finanzas.forEach(x=>{const c=x.cuenta||(x.tipo==='transferencia'?d.config.ap_cuenta:d.config.fin_cuentaGastos);s[c]=(s[c]||0)+((x.tipo==='ingreso'?1:x.tipo==='gasto'?-1:1)*Number(x.monto||0));});d.Traslados.forEach(t=>{s[t.desde]=(s[t.desde]||0)-Number(t.monto||0);s[t.hacia]=(s[t.hacia]||0)+Number(t.monto||0)});const total=Object.entries(s).reduce((a,[n,v])=>a+((d.Cuentas.find(c=>c.cuenta===n)||{}).enTotal==='NO'?0:v),0);const bank=Number(d.config.ap_bankInicial||0)+d.CajaApuestas.reduce((a,x)=>a+(x.tipo==='deposito'?1:-1)*Number(x.monto||0),0)+d.Apuestas.filter(x=>x.resultado!=='pendiente').reduce((a,x)=>a+Number(x.ganancia||0),0);document.querySelector('#balance').textContent=money(total);document.querySelector('#bank').textContent=money(bank)}catch(e){document.querySelector('#balance').textContent='No disponible';document.querySelector('#bank').textContent='No disponible'}})();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;min-height:100vh;background:#f1f6f3;color:#0f2a1f;display:flex;flex-direction:column;align-items:center;padding:40px 18px}
+.marca{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.logo{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,#10b981,#6ee7b7);display:grid;place-items:center;font-weight:800;font-size:22px;color:#03241a;box-shadow:0 8px 20px rgba(16,185,129,.35)}
+h1{font-size:28px;font-weight:800;letter-spacing:-.6px}
+.sub{color:#5b7268;font-size:14px;margin-bottom:32px;text-align:center}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;width:100%;max-width:820px}
+.app{display:block;text-decoration:none;border-radius:24px;padding:26px;position:relative;overflow:hidden;min-height:240px;transition:.25s}
+.app:hover{transform:translateY(-4px)}
+.app small{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.75}
+.app h2{font-size:24px;font-weight:800;margin:6px 0 4px}
+.app p{font-size:13px;opacity:.75;max-width:230px}
+.app .num{position:absolute;left:26px;bottom:24px}
+.app .num span{display:block;font-size:12px;opacity:.7;font-weight:600}
+.app .num b{font-size:30px}
+.app .ir{position:absolute;right:22px;bottom:24px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+/* Apuestas: azul */
+.ap{background:#fff;color:#0f1a33;border:1px solid #dbe3f0;box-shadow:0 18px 40px rgba(15,31,77,.10)}
+.ap::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:#eff6ff}
+.ap small{color:#2563eb}.ap .num b{color:#1d4ed8}
+.ap .ir{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff}
+/* Finanzas: verde claro */
+.fi{background:#fff;color:#0f2a1f;border:1px solid #dbe7e0;box-shadow:0 18px 40px rgba(6,78,59,.10)}
+.fi::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:#ecfdf5}
+.fi small{color:#059669}.fi .num b{color:#047857}
+.fi .ir{background:linear-gradient(135deg,#047857,#10b981);color:#fff}
+.nota{margin-top:26px;font-size:12px;color:#5b7268;text-align:center;max-width:520px}
+.nota.err{color:#dc2626;font-weight:600}
+</style>
+</head>
+<body>
+  <div class="marca"><div class="logo">$</div><h1>Mi Bank</h1></div>
+  <p class="sub">Manejando mi dinero</p>
+
+  <div class="apps">
+    <a class="app fi" href="Finanzas.html">
+      <small>💼 Finanzas personales</small>
+      <h2>Mis finanzas</h2>
+      <p>Ingresos, gastos por categoría y día, presupuesto y ahorro.</p>
+      <div class="num"><span>Balance general</span><b id="nFi">—</b></div>
+      <div class="ir">→</div>
+    </a>
+    <a class="app ap" href="Apuestas.html">
+      <small>⚽ Zona deportiva</small>
+      <h2>Bank de apuestas</h2>
+      <p>Cuotas, stakes y cómo va creciendo el bank jugada a jugada.</p>
+      <div class="num"><span>Bank actual</span><b id="nAp">—</b></div>
+      <div class="ir">→</div>
+    </a>
+  </div>
+
+  <p class="nota" id="estado">Sincronizando con Supabase...</p>
+
+<script>
+{
+const fmt = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const sum = (a, k) => (a || []).reduce((s, x) => s + (Number(x[k]) || 0), 0);
+const estado = document.getElementById('estado');
+
+window.MiBankAPI.getDatos().then(d => {
+  const c = d.config || {};
+  const bank = Number(c.ap_bankInicial ?? c.ap_bank_inicial ?? 0)
+    + sum(d.CajaApuestas.filter(m => m.tipo === 'deposito'), 'monto')
+    - sum(d.CajaApuestas.filter(m => m.tipo === 'retiro'), 'monto')
+    + sum(d.Apuestas.filter(a => a.resultado !== 'pendiente'), 'ganancia');
+
+  const saldo = {}, ctaDe = x => x.cuenta || (x.tipo === 'transferencia' ? c.ap_cuenta : c.fin_cuentaGastos);
+  d.Cuentas.forEach(x => saldo[x.cuenta] = Number(x.saldoInicial) || 0);
+  d.Finanzas.forEach(x => {
+    const k = ctaDe(x), m = Number(x.monto) || 0;
+    if (k) saldo[k] = (saldo[k] || 0) + (x.tipo === 'gasto' ? -m : m);
+  });
+  d.Traslados.forEach(t => {
+    if (t.desde) saldo[t.desde] = (saldo[t.desde] || 0) - Number(t.monto);
+    if (t.hacia) saldo[t.hacia] = (saldo[t.hacia] || 0) + Number(t.monto);
+  });
+  const fuera = d.Cuentas.filter(x => x.enTotal === 'NO').map(x => x.cuenta);
+  const total = Object.entries(saldo).filter(([k]) => !fuera.includes(k)).reduce((s, [, v]) => s + v, 0);
+
+  document.getElementById('nAp').textContent = fmt(bank);
+  document.getElementById('nFi').textContent = fmt(total);
+  estado.textContent = 'Sincronizado con Supabase';
+  estado.classList.remove('err');
+}).catch(err => {
+  console.error(err);
+  estado.textContent = 'No se pudo conectar con Supabase. Revisa RLS o conexión.';
+  estado.classList.add('err');
+});
+}
+</script>
+</body>
+</html>
