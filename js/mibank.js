@@ -1,523 +1,293 @@
-
-/* MiBank - conexión directa con Supabase */
-(() => {
-  'use strict';
-
+/**
+ * MiBank - Capa de datos Supabase (GitHub Pages)
+ * Conserva logos por defecto de Nu, Nequi y Falabella cuando la cuenta no tiene logo personalizado.
+ */
+(function (global) {
   const SUPABASE_URL = 'https://pyjzkenbcfitraseayoo.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_EMhf2RLCWiS_jwRsswn6NQ_zc-Y9J0T';
-  const REST = `${SUPABASE_URL}/rest/v1`;
-
-  const DEFAULT = {
-    config: {
-      ap_bankInicial: 100000,
-      ap_metaGanancia: 200000,
-      ap_cuenta: 'Nu',
-      fin_cuentaGastos: 'Nequi',
-      fin_presupuesto: 600000,
-      pin_borrar: '1908'
-    },
-    Apuestas: [],
-    CajaApuestas: [],
-    Finanzas: [],
-    Traslados: [],
-    Cuentas: [
-      { cuenta: 'Nu', saldoInicial: 0, color: '#820ad1', logo: '', enTotal: 'SI' },
-      { cuenta: 'Falabella', saldoInicial: 0, color: '#007a33', logo: '', enTotal: 'SI' },
-      { cuenta: 'Nequi', saldoInicial: 0, color: '#da0081', logo: '', enTotal: 'SI' }
-    ],
-    Categorias: [
-      ['Comida','gasto','#10b981'],
-      ['Transporte','gasto','#0ea5e9'],
-      ['Universidad','gasto','#8b5cf6'],
-      ['Salidas','gasto','#f59e0b'],
-      ['Servicios','gasto','#ef4444'],
-      ['Otros gastos','gasto','#64748b'],
-      ['Monitoría','ingreso','#059669'],
-      ['Asesorías','ingreso','#14b8a6'],
-      ['Familia','ingreso','#84cc16'],
-      ['Otros ingresos','ingreso','#94a3b8']
-    ].map(([categoria,tipo,color]) => ({ categoria,tipo,color }))
+  const HEADERS = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    'Content-Type': 'application/json'
   };
 
-  const TABLE = {
+  // Iconos SVG integrados (Data URL) para las 3 cuentas por defecto: Nu, Nequi y Falabella
+  const LOGO_NU = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='26' fill='%23820AD1'/%3E%3Ctext x='48' y='63' font-family='Inter,Arial,sans-serif' font-size='44' font-weight='800' text-anchor='middle' fill='%23FFFFFF'%3Enu%3C/text%3E%3C/svg%3E";
+  const LOGO_NEQUI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='26' fill='%23200020'/%3E%3Ccircle cx='34' cy='34' r='9' fill='%23FF0080'/%3E%3Cpath d='M32 68V40l32 28V28' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E";
+  const LOGO_FALABELLA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='26' fill='%23AAD63E'/%3E%3Cpath d='M36 70V34c0-7 5-12 13-12h15v12H52c-2.5 0-4 1.5-4 4v6h14v11H48v15H36z' fill='%23FFFFFF'/%3E%3C/svg%3E";
+
+  const CUENTAS_DEFAULT = [
+    { cuenta: 'Nu', saldoInicial: 0, color: '#820AD1', enTotal: 'SI', logo: LOGO_NU },
+    { cuenta: 'Nequi', saldoInicial: 0, color: '#200020', enTotal: 'SI', logo: LOGO_NEQUI },
+    { cuenta: 'Falabella', saldoInicial: 0, color: '#84B818', enTotal: 'SI', logo: LOGO_FALABELLA }
+  ];
+
+  function logoPorDefecto(nombre) {
+    const n = String(nombre || '').trim().toLowerCase();
+    if (n === 'nu' || n.includes('nubank') || n.includes('cuenta nu')) return { logo: LOGO_NU, color: '#820AD1' };
+    if (n.includes('nequi')) return { logo: LOGO_NEQUI, color: '#200020' };
+    if (n.includes('falabella') || n.includes('fallabela') || n.includes('cmr')) return { logo: LOGO_FALABELLA, color: '#84B818' };
+    return null;
+  }
+
+  function normEnTotal(val) {
+    if (val === false || val === 0) return 'NO';
+    if (typeof val === 'string') {
+      const up = val.trim().toUpperCase();
+      if (up === 'NO' || up === 'FALSE' || up === '0') return 'NO';
+    }
+    return 'SI';
+  }
+
+  function normalizeConfig(rows) {
+    if (Array.isArray(rows) && rows.length === 1 && rows[0] && typeof rows[0] === 'object' && !('clave' in rows[0])) {
+      return rows[0];
+    }
+    const cfg = {};
+    (rows || []).forEach(r => {
+      if (r && r.clave !== undefined) cfg[r.clave] = r.valor;
+    });
+    return cfg;
+  }
+
+  async function sbGet(table) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*`, { headers: HEADERS });
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      throw new Error(`${table}: HTTP ${r.status} ${txt}`);
+    }
+    return r.json();
+  }
+
+  async function sbInsert(table, row) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: { ...HEADERS, Prefer: 'return=representation' },
+      body: JSON.stringify(row)
+    });
+    if (!r.ok) throw new Error(await r.text() || `Error insertando en ${table}`);
+    return r.json();
+  }
+
+  async function sbPatch(table, filterQuery, patch) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filterQuery}`, {
+      method: 'PATCH',
+      headers: { ...HEADERS, Prefer: 'return=representation' },
+      body: JSON.stringify(patch)
+    });
+    if (!r.ok) throw new Error(await r.text() || `Error actualizando ${table}`);
+    return r.json();
+  }
+
+  async function sbDelete(table, filterQuery) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filterQuery}`, {
+      method: 'DELETE',
+      headers: HEADERS
+    });
+    if (!r.ok) throw new Error(await r.text() || `Error eliminando en ${table}`);
+  }
+
+  const TABLA_MAP = {
     Apuestas: 'apuestas',
     CajaApuestas: 'caja_apuestas',
     Finanzas: 'finanzas',
     Traslados: 'traslados',
     Cuentas: 'cuentas',
-    Categorias: 'categorias',
-    Config: 'config'
+    Categorias: 'categorias'
   };
 
-  const FIELDS = {
-    Apuestas: {
-      id:'id', fecha:'fecha', partido:'partido',
-      cuota:'cuota', stake:'stake',
-      resultado:'resultado', ganancia:'ganancia'
-    },
-    CajaApuestas: {
-      id:'id', fecha:'fecha', tipo:'tipo',
-      monto:'monto', nota:'nota',
-      vinculado:'vinculado', cuenta:'cuenta'
-    },
-    Finanzas: {
-      id:'id', fecha:'fecha', tipo:'tipo',
-      categoria:'categoria', monto:'monto',
-      nota:'nota', origen:'origen', cuenta:'cuenta'
-    },
-    Traslados: {
-      id:'id', fecha:'fecha', desde:'desde',
-      hacia:'hacia', monto:'monto', nota:'nota'
-    },
-    Cuentas: {
-      cuenta:'cuenta',
-      saldoInicial:'saldo_inicial',
-      color:'color',
-      logo:'logo',
-      enTotal:'en_total'
-    },
-    Categorias: {
-      categoria:'categoria',
-      tipo:'tipo',
-      color:'color'
-    }
-  };
-
-  const num = value => Number(value) || 0;
-
-  const makeId = () =>
-    'mb-' + Date.now().toString(36) + '-' +
-    Math.random().toString(36).slice(2, 9);
-
-  function toDb(section, obj) {
-    const fields = FIELDS[section];
-    if (!fields) throw new Error('Tabla no reconocida: ' + section);
-
-    const result = {};
-    Object.entries(fields).forEach(([front, back]) => {
-      if (obj[front] !== undefined) result[back] = obj[front];
-    });
-    return result;
+  function calcGanancia(cuota, stake, resultado) {
+    if (resultado === 'G') return Number(stake) * (Number(cuota) - 1);
+    if (resultado === 'P') return -Number(stake);
+    return 0;
   }
 
-  function fromDb(section, obj) {
-    const reverse = Object.fromEntries(
-      Object.entries(FIELDS[section]).map(([front, back]) => [back, front])
-    );
-
-    const result = {};
-    Object.entries(obj).forEach(([key, value]) => {
-      if (reverse[key]) result[reverse[key]] = value;
-    });
-    return result;
-  }
-
-  async function request(path, options = {}) {
-    let response;
-
-    try {
-      response = await fetch(`${REST}/${path}`, {
-        ...options,
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json',
-          ...(options.headers || {})
-        }
-      });
-    } catch (error) {
-      throw new Error('No se pudo conectar con Supabase. Revisa tu conexión a internet.');
-    }
-
-    const body = await response.text();
-
-    if (!response.ok) {
-      let message = body;
-      try {
-        const json = JSON.parse(body);
-        message = json.message || json.details || json.hint || body;
-      } catch (_) {}
-
-      throw new Error(`Supabase (${response.status}): ${message}`);
-    }
-
-    if (!body) return null;
-
-    try {
-      return JSON.parse(body);
-    } catch (_) {
-      return body;
-    }
-  }
-
-  async function list(section) {
-    const data = await request(`${TABLE[section]}?select=*`);
-    return (data || []).map(item => fromDb(section, item));
-  }
-
-  async function insert(section, obj) {
-    return request(TABLE[section], {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(toDb(section, obj))
-    });
-  }
-
-  async function upsert(section, obj, conflict) {
-    return request(
-      `${TABLE[section]}?on_conflict=${encodeURIComponent(conflict)}`,
-      {
-        method: 'POST',
-        headers: {
-          Prefer: 'resolution=merge-duplicates,return=representation'
-        },
-        body: JSON.stringify(toDb(section, obj))
-      }
-    );
-  }
-
-  async function patch(section, key, value, obj) {
-    return request(
-      `${TABLE[section]}?${key}=eq.${encodeURIComponent(value)}`,
-      {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(toDb(section, obj))
-      }
-    );
-  }
-
-  async function del(section, key, value) {
-    return request(
-      `${TABLE[section]}?${key}=eq.${encodeURIComponent(value)}`,
-      {
-        method: 'DELETE',
-        headers: { Prefer: 'return=representation' }
-      }
-    );
-  }
-
-  async function seedIfEmpty() {
-    const [accounts, categories, config] = await Promise.all([
-      list('Cuentas'),
-      list('Categorias'),
-      request('config?select=clave')
-    ]);
-
-    if (!accounts.length) {
-      for (const item of DEFAULT.Cuentas) {
-        await upsert('Cuentas', item, 'cuenta');
-      }
-    }
-
-    if (!categories.length) {
-      for (const item of DEFAULT.Categorias) {
-        await upsert('Categorias', item, 'categoria');
-      }
-    }
-
-    if (!config.length) {
-      const rows = Object.entries(DEFAULT.config).map(
-        ([clave, valor]) => ({ clave, valor })
-      );
-
-      await request('config?on_conflict=clave', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(rows)
-      });
-    }
+  function withFila(arr) {
+    return (arr || []).map((x, i) => ({ ...x, _fila: x._fila ?? i + 1 }));
   }
 
   async function getDatos() {
-    const [
-      Apuestas,
-      CajaApuestas,
-      Finanzas,
-      Traslados,
-      Cuentas,
-      Categorias,
-      cfgRows
-    ] = await Promise.all([
-      list('Apuestas'),
-      list('CajaApuestas'),
-      list('Finanzas'),
-      list('Traslados'),
-      list('Cuentas'),
-      list('Categorias'),
-      request('config?select=*')
+    const [cfgRows, caja, apuestas, cuentasRaw, finanzas, traslados, categoriasRaw] = await Promise.all([
+      sbGet('config').catch(() => []),
+      sbGet('caja_apuestas').catch(() => []),
+      sbGet('apuestas').catch(() => []),
+      sbGet('cuentas').catch(() => []),
+      sbGet('finanzas').catch(() => []),
+      sbGet('traslados').catch(() => []),
+      sbGet('categorias').catch(() => [])
     ]);
 
-    const config = { ...DEFAULT.config };
-
-    (cfgRows || []).forEach(item => {
-      config[item.clave] = item.valor;
+    const config = normalizeConfig(cfgRows);
+    let cuentas = withFila(cuentasRaw).map(c => {
+      const nombre = c.cuenta ?? c.nombre;
+      const def = logoPorDefecto(nombre);
+      return {
+        ...c,
+        cuenta: nombre,
+        saldoInicial: Number(c.saldoInicial ?? c.saldo_inicial ?? 0) || 0,
+        color: c.color || (def ? def.color : '#10b981'),
+        logo: c.logo || (def ? def.logo : ''),
+        enTotal: normEnTotal(c.enTotal ?? c.en_total ?? c.incluir_total)
+      };
     });
+
+    // Si todavía no hay cuentas en Supabase, mostrar Nu, Nequi y Falabella por defecto
+    if (!cuentas.length) {
+      cuentas = CUENTAS_DEFAULT.map((c, i) => ({ ...c, _fila: i + 1 }));
+    }
+
+    const categorias = withFila(categoriasRaw).map(c => ({
+      ...c,
+      categoria: c.categoria ?? c.nombre,
+      tipo: (c.tipo || 'gasto').toLowerCase(),
+      color: c.color || '#64748b'
+    }));
 
     return {
       config,
-      Apuestas: Apuestas.map((x, i) => ({ ...x, _fila: i })),
-      CajaApuestas: CajaApuestas.map((x, i) => ({ ...x, _fila: i })),
-      Finanzas: Finanzas.map((x, i) => ({ ...x, _fila: i })),
-      Traslados: Traslados.map((x, i) => ({ ...x, _fila: i })),
-      Cuentas: Cuentas.map((x, i) => ({ ...x, _fila: i })),
-      Categorias: Categorias.map((x, i) => ({ ...x, _fila: i }))
+      CajaApuestas: withFila(caja),
+      Apuestas: withFila(apuestas),
+      Cuentas: cuentas,
+      Finanzas: withFila(finanzas),
+      Traslados: withFila(traslados),
+      Categorias: categorias
     };
   }
 
-  const gain = apuesta => {
-    if (apuesta.resultado === 'G') {
-      return Math.round(
-        num(apuesta.stake) * (num(apuesta.cuota) - 1)
-      );
+  async function guardarCuenta(obj) {
+    const nombre = obj.cuenta;
+    const def = logoPorDefecto(nombre);
+    const patch = {};
+    if (obj.saldoInicial !== undefined) patch.saldo_inicial = Number(obj.saldoInicial) || 0;
+    if (obj.color !== undefined) patch.color = obj.color;
+    if (obj.logo !== undefined) patch.logo = obj.logo;
+    if (obj.enTotal !== undefined) patch.en_total = obj.enTotal !== 'NO';
+
+    // Intentar actualizar por columna 'cuenta' o 'nombre'
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/cuentas?cuenta=eq.${encodeURIComponent(nombre)}`, {
+      method: 'PATCH',
+      headers: { ...HEADERS, Prefer: 'return=representation' },
+      body: JSON.stringify(patch)
+    });
+    const text = await res.text();
+    if (!res.ok || text.trim() === '[]') {
+      const insertRow = {
+        cuenta: nombre,
+        saldo_inicial: Number(obj.saldoInicial ?? 0) || 0,
+        color: obj.color || (def ? def.color : '#10b981'),
+        logo: obj.logo !== undefined ? obj.logo : (def ? def.logo : ''),
+        en_total: obj.enTotal !== 'NO'
+      };
+      await sbInsert('cuentas', insertRow).catch(() => {});
     }
-
-    if (apuesta.resultado === 'P') {
-      return -num(apuesta.stake);
-    }
-
-    return 0;
-  };
-
-  async function run(fn, ...args) {
-    await seedIfEmpty();
-
-    switch (fn) {
-
-      case 'getDatos':
-        return getDatos();
-
-      case 'agregar': {
-        const section = args[0];
-        const obj = { ...(args[1] || {}) };
-
-        if (!FIELDS[section] ||
-            ['CajaApuestas', 'Cuentas'].includes(section)) {
-          throw new Error('Sección no válida');
-        }
-
-        if (section !== 'Categorias') {
-          obj.id = obj.id || makeId();
-        }
-
-        if (section === 'Apuestas') {
-          obj.resultado = obj.resultado || 'pendiente';
-          obj.ganancia = gain(obj);
-        }
-
-        if (section === 'Traslados' && obj.desde === obj.hacia) {
-          throw new Error('Elige dos cuentas distintas');
-        }
-
-        await insert(section, obj);
-        return getDatos();
-      }
-
-      case 'movimientoBank': {
-        const obj = args[0] || {};
-
-        if (!['deposito', 'retiro'].includes(obj.tipo)) {
-          throw new Error('Tipo de movimiento no válido');
-        }
-
-        const id = makeId();
-
-        await insert('CajaApuestas', {
-          id,
-          fecha: obj.fecha,
-          tipo: obj.tipo,
-          monto: num(obj.monto),
-          nota: obj.nota || '',
-          vinculado: obj.vinculado ? 'SI' : 'NO',
-          cuenta: obj.cuenta || ''
-        });
-
-        if (obj.vinculado) {
-          await insert('Finanzas', {
-            id: makeId(),
-            fecha: obj.fecha,
-            tipo: 'transferencia',
-            categoria: 'Apuestas',
-            monto: (obj.tipo === 'deposito' ? -1 : 1) * num(obj.monto),
-            cuenta: obj.cuenta || '',
-            origen: id,
-            nota: obj.tipo === 'deposito'
-              ? 'Enviado al bank de apuestas'
-              : 'Retirado del bank de apuestas'
-          });
-        }
-
-        return getDatos();
-      }
-
-      case 'marcarResultado': {
-        const id = args[0];
-        const resultado = args[1];
-
-        const rows = await list('Apuestas');
-        const item = rows.find(x => String(x.id) === String(id));
-
-        if (!item) throw new Error('Apuesta no encontrada');
-
-        await patch('Apuestas', 'id', id, {
-          resultado,
-          ganancia: gain({ ...item, resultado })
-        });
-
-        return getDatos();
-      }
-
-      case 'eliminar': {
-        const section = args[0];
-        const value = args[1];
-
-        if (!TABLE[section] || section === 'Config') {
-          throw new Error('Sección no válida');
-        }
-
-        const key =
-          section === 'Categorias' ? 'categoria' :
-          section === 'Cuentas' ? 'cuenta' : 'id';
-
-        if (section === 'Finanzas') {
-          const rows = await list('Finanzas');
-          const item = rows.find(x => String(x.id) === String(value));
-
-          if (item && item.origen) {
-            throw new Error('Esta transferencia se borra desde el bank de apuestas (Caja)');
-          }
-        }
-
-        if (section === 'Cuentas') {
-          const [finanzas, traslados, caja] = await Promise.all([
-            list('Finanzas'),
-            list('Traslados'),
-            list('CajaApuestas')
-          ]);
-
-          const usada =
-            finanzas.some(x => x.cuenta === value) ||
-            traslados.some(x => x.desde === value || x.hacia === value) ||
-            caja.some(x => x.cuenta === value);
-
-          if (usada) {
-            throw new Error('Esa cuenta tiene movimientos; no se puede borrar');
-          }
-        }
-
-        await del(section, key, value);
-
-        if (section === 'CajaApuestas') {
-          await del('Finanzas', 'origen', value);
-        }
-
-        return getDatos();
-      }
-
-      case 'eliminarCuenta': {
-        const cuenta = args[0];
-        const pin = args[1];
-
-        const cfg = await request(
-          'config?clave=eq.pin_borrar&select=valor'
-        );
-
-        if (String(pin) !== String(cfg[0]?.valor ?? '1908')) {
-          throw new Error('PIN incorrecto');
-        }
-
-        return run('eliminar', 'Cuentas', cuenta);
-      }
-
-      case 'guardarCuenta': {
-        const c = args[0] || {};
-
-        if (!c.cuenta) {
-          throw new Error('Escribe el nombre de la cuenta');
-        }
-
-        if (c.logo && String(c.logo).length > 48000) {
-          throw new Error('La imagen del logo es demasiado pesada');
-        }
-
-        await upsert('Cuentas', {
-          cuenta: c.cuenta,
-          saldoInicial: num(c.saldoInicial),
-          color: c.color || '#64748b',
-          logo: c.logo || '',
-          enTotal: c.enTotal || 'SI'
-        }, 'cuenta');
-
-        return getDatos();
-      }
-
-      case 'guardarConfig': {
-        const rows = Object.entries(args[0] || {}).map(
-          ([clave, valor]) => ({ clave, valor })
-        );
-
-        if (rows.length) {
-          await request('config?on_conflict=clave', {
-            method: 'POST',
-            headers: {
-              Prefer: 'resolution=merge-duplicates,return=minimal'
-            },
-            body: JSON.stringify(rows)
-          });
-        }
-
-        return getDatos();
-      }
-
-      default:
-        throw new Error('Operación no reconocida: ' + fn);
-    }
+    return getDatos();
   }
 
-  window.MiBank = {
-    run,
-
-    async exportar() {
-      return getDatos();
-    },
-
-    async importar(data) {
-      if (!data || !data.config) {
-        throw new Error('Archivo MiBank no válido');
-      }
-
-      for (const section of [
-        'Apuestas',
-        'CajaApuestas',
-        'Finanzas',
-        'Traslados'
-      ]) {
-        for (const item of (data[section] || [])) {
-          const clean = { ...item };
-          delete clean._fila;
-          if (!clean.id) clean.id = makeId();
-          await upsert(section, clean, 'id');
-        }
-      }
-
-      for (const item of (data.Cuentas || [])) {
-        await upsert('Cuentas', item, 'cuenta');
-      }
-
-      for (const item of (data.Categorias || [])) {
-        await upsert('Categorias', item, 'categoria');
-      }
-
-      await run('guardarConfig', data.config);
-      return getDatos();
-    },
-
-    async borrarDatos() {
-      throw new Error(
-        'Para borrar los datos, elimina los registros desde Supabase.'
-      );
+  async function eliminarCuenta(cuenta, pin) {
+    const datos = await getDatos();
+    const pinCfg = String(datos.config.pin || datos.config.fin_pin || '').trim();
+    if (pinCfg && String(pin).trim() !== pinCfg) {
+      throw new Error('PIN incorrecto');
     }
-  };
+    await sbDelete('cuentas', `cuenta=eq.${encodeURIComponent(cuenta)}`);
+    return getDatos();
+  }
 
-  console.log('MiBank: adaptador Supabase cargado correctamente.');
-})();
+  async function guardarConfig(obj) {
+    for (const [clave, valor] of Object.entries(obj)) {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/config?clave=eq.${encodeURIComponent(clave)}`, {
+        method: 'PATCH',
+        headers: { ...HEADERS, Prefer: 'return=representation' },
+        body: JSON.stringify({ valor: String(valor) })
+      });
+      const txt = await r.text();
+      if (!r.ok || txt.trim() === '[]') {
+        await sbInsert('config', { clave, valor: String(valor) }).catch(() => {});
+      }
+    }
+    return getDatos();
+  }
+
+  async function agregar(hoja, obj) {
+    const tabla = TABLA_MAP[hoja] || hoja.toLowerCase();
+    if (hoja === 'Apuestas') {
+      await sbInsert('apuestas', { ...obj, ganancia: calcGanancia(obj.cuota, obj.stake, obj.resultado) });
+    } else {
+      await sbInsert(tabla, obj);
+    }
+    return getDatos();
+  }
+
+  async function marcarResultado(id, r, apuestasActuales) {
+    const ap = (apuestasActuales || []).find(x => String(x.id) === String(id));
+    if (!ap) throw new Error('Jugada no encontrada');
+    await sbPatch('apuestas', `id=eq.${encodeURIComponent(id)}`, {
+      resultado: r,
+      ganancia: calcGanancia(ap.cuota, ap.stake, r)
+    });
+    return getDatos();
+  }
+
+  async function eliminar(hoja, id) {
+    const tabla = TABLA_MAP[hoja] || hoja.toLowerCase();
+    if (hoja === 'Categorias') {
+      await sbDelete('categorias', `categoria=eq.${encodeURIComponent(id)}`);
+    } else {
+      await sbDelete(tabla, `id=eq.${encodeURIComponent(id)}`);
+      if (hoja === 'CajaApuestas') {
+        await sbDelete('finanzas', `origen=eq.${encodeURIComponent(id)}`).catch(() => {});
+      }
+    }
+    return getDatos();
+  }
+
+  async function movimientoBank(m) {
+    const insertedArr = await sbInsert('caja_apuestas', {
+      fecha: m.fecha,
+      tipo: m.tipo,
+      monto: m.monto,
+      nota: m.nota || '',
+      cuenta: m.cuenta
+    });
+    const inserted = Array.isArray(insertedArr) ? insertedArr[0] : insertedArr;
+    if (m.vinculado && inserted && inserted.id !== undefined) {
+      await sbInsert('finanzas', {
+        fecha: m.fecha,
+        tipo: 'transferencia',
+        categoria: m.tipo === 'deposito' ? 'Depósito a apuestas' : 'Retiro de apuestas',
+        monto: m.tipo === 'deposito' ? -Math.abs(Number(m.monto)) : Math.abs(Number(m.monto)),
+        nota: m.nota || '',
+        cuenta: m.cuenta,
+        origen: inserted.id
+      }).catch(() => {});
+    }
+    return getDatos();
+  }
+
+  async function ejecutar(fn, args, contexto) {
+    if (fn === 'getDatos') return getDatos();
+    if (fn === 'agregar') return agregar(args[0], args[1]);
+    if (fn === 'eliminar') return eliminar(args[0], args[1]);
+    if (fn === 'guardarCuenta') return guardarCuenta(args[0]);
+    if (fn === 'eliminarCuenta') return eliminarCuenta(args[0], args[1]);
+    if (fn === 'guardarConfig') return guardarConfig(args[0]);
+    if (fn === 'movimientoBank') return movimientoBank(args[0]);
+    if (fn === 'marcarResultado') return marcarResultado(args[0], args[1], contexto && contexto.Apuestas);
+    throw new Error('Operación no soportada: ' + fn);
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  global.MiBankAPI = {
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    LOGOS: { Nu: LOGO_NU, Nequi: LOGO_NEQUI, Falabella: LOGO_FALABELLA },
+    logoPorDefecto,
+    getDatos,
+    ejecutar
+  };
+})(window);
