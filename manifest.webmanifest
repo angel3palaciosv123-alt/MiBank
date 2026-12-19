@@ -1,0 +1,9 @@
+{
+  "name": "Mi Bank",
+  "short_name": "Mi Bank",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f7f4",
+  "theme_color": "#064e3b",
+  "icons": []
+}
