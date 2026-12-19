@@ -1,11 +1,14 @@
-const CACHE_NAME = 'mibank-v1';
+const CACHE_NAME = 'mibank-v7';
 const ASSETS = [
   './',
   './index.html',
   './Finanzas.html',
   './Apuestas.html',
   './js/mibank.js',
-  './manifest.webmanifest'
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', event => {
@@ -26,9 +29,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const url = event.request.url;
-  // Nunca cachear llamadas a Supabase
   if (url.includes('supabase.co') || event.request.method !== 'GET') return;
-
   event.respondWith(
     fetch(event.request)
       .then(res => {
@@ -41,4 +42,3 @@ self.addEventListener('fetch', event => {
       .catch(() => caches.match(event.request))
   );
 });
-
